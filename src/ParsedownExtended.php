@@ -613,8 +613,11 @@ class ParsedownExtended extends \ParsedownExtendedParentAlias
             'extent' => strlen($matches[0]), // Length of the matched emphasis text
             'element' => [
                 'name' => $emphasis, // 'strong' for bold or 'em' for italics
-                'handler' => 'line', // Handler for further inline processing
-                'text' => $matches[1], // The emphasized content
+                'handler' => [
+                    'function' => 'lineElements',
+                    'argument' => $matches[1],
+                    'destination' => 'elements',
+                ],
             ],
         ];
     }
