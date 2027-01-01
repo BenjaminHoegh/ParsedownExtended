@@ -18,6 +18,43 @@ class EmphasisTest extends TestCase
         unset($this->parsedownExtended);
     }
 
+    public function testSafeModeRendersNestedEmphasisAndEscapesUnsafeContent()
+    {
+        $cases = [
+            '**a *b* c**' => '<p><strong>a <em>b</em> c</strong></p>',
+            '**a & b**' => '<p><strong>a &amp; b</strong></p>',
+            '**[link](https://example.com)**' => '<p><strong><a href="https://example.com">link</a></strong></p>',
+            '**<img src=x onerror=alert(1)>**' => '<p><strong>&lt;img src=x onerror=alert(1)&gt;</strong></p>',
+            '**[link](javascript:alert)**' => '<p><strong><a href="javascript%3Aalert">link</a></strong></p>',
+        ];
+
+        foreach ($cases as $markdown => $expectedHtml) {
+            $this->assertSame($expectedHtml, $this->parsedownExtended->text($markdown), $markdown);
+        }
+    }
+
+    public function testNestedEmphasisDoesNotAmplifySafeModeOutput()
+    {
+        foreach (['*', '_'] as $marker) {
+            $markdown = 'x ' . str_repeat($marker, 2048) . 'a&b' . str_repeat($marker, 2048);
+            $html = $this->parsedownExtended->text($markdown);
+
+            $this->assertLessThan(20000, strlen($html), $marker);
+            $this->assertStringContainsString('a&amp;b', $html);
+            $this->assertStringNotContainsString('&lt;strong&gt;', $html);
+        }
+    }
+
+    public function testUnsafeModePreservesNestedEmphasisRendering()
+    {
+        $this->parsedownExtended->setSafeMode(false);
+
+        $this->assertSame(
+            '<p><strong>a <em>b</em> &amp; <a href="https://example.com">link</a></strong></p>',
+            $this->parsedownExtended->text('**a *b* & [link](https://example.com)**')
+        );
+    }
+
     public function testInlineBoldUsingAsterisks()
     {
         $markdown = "**bold**";
